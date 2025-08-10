@@ -1,0 +1,158 @@
+# PDF 번역 도구 (LM Studio 연동)
+
+LM Studio를 이용하여 영어 PDF를 한국어로 번역하고 새로운 PDF로 저장하는 도구입니다.
+
+## 🚀 주요 기능
+
+- **PDF 텍스트 추출**: pdfplumber를 사용하여 PDF에서 텍스트 추출
+- **AI 번역**: LM Studio의 로컬 LLM 모델을 통한 영어 → 한국어 번역
+- **PDF 생성**: 번역된 텍스트를 새로운 PDF로 변환
+- **로깅**: 상세한 진행 상황 및 오류 로그 제공
+
+## 📋 사전 요구사항
+
+1. **Python 3.7+** 설치
+2. **LM Studio** 설치 및 실행
+3. **한국어 지원 LLM 모델** 로드 (예: Llama-2, Mistral 등)
+
+## 🔧 설치 방법
+
+1. **의존성 패키지 설치**:
+
+```bash
+pip install -r requirements.txt
+```
+
+2. **LM Studio 설정**:
+
+   - LM Studio 실행
+   - 한국어 지원 모델 로드
+   - API 서버 시작 (기본 포트: 1234)
+
+## 🎯 사용 방법
+
+### 1. 기본 사용법
+
+```bash
+python main.py
+```
+
+- `input.pdf` 파일을 현재 디렉토리에 배치
+- 번역된 결과는 `translated_output.pdf`로 저장
+
+### 2. 커스텀 사용법
+
+```python
+from main import PDFTranslator
+
+# 번역기 초기화
+translator = PDFTranslator()
+
+# PDF 번역 실행
+translator.translate_pdf("input.pdf", "output.pdf")
+```
+
+## ⚙️ 설정 옵션
+
+### LM Studio API 설정
+
+- 기본 URL: `http://localhost:1234/v1/chat/completions`
+- 포트 변경 시 `PDFTranslator` 클래스 초기화 시 URL 수정
+
+### 번역 파라미터
+
+- `temperature`: 0.3 (번역 일관성 유지)
+- `max_tokens`: 4000 (최대 토큰 수)
+- 번역 품질 향상을 위해 프롬프트 최적화
+
+## 📁 파일 구조
+
+```markdown
+pdf_to_pdf_translate/
+├── main.py              # 메인 번역 로직
+├── requirements.txt     # 의존성 패키지
+├── README.md           # 사용법 설명
+├── input.pdf           # 입력 PDF 파일 (사용자 제공)
+└── translated_output.pdf # 출력 PDF 파일 (자동 생성)
+```
+
+## 🔍 문제 해결
+
+### 1. LM Studio 연결 오류
+
+```markdown
+❌ 오류 발생: LM Studio에 연결할 수 없습니다.
+```
+
+**해결 방법**:
+
+- LM Studio가 실행 중인지 확인
+- API 서버가 시작되었는지 확인 (포트 1234)
+- 방화벽 설정 확인
+
+### 2. PDF 텍스트 추출 실패
+
+```markdown
+❌ 오류 발생: PDF에서 추출된 텍스트가 없습니다.
+```
+
+**해결 방법**:
+
+- PDF가 텍스트 기반인지 확인 (이미지 PDF는 지원하지 않음)
+- PDF 파일이 손상되지 않았는지 확인
+
+### 3. 번역 품질 개선
+
+- 더 큰 모델 사용 (예: 7B → 13B)
+- temperature 값을 0.1로 낮춰서 일관성 향상
+- 프롬프트 수정으로 특정 도메인 최적화
+
+## 🎨 고급 기능
+
+### 커스텀 번역 프롬프트
+
+```python
+# 특정 도메인에 맞는 번역
+translator = PDFTranslator()
+translated_text = translator.translate_text(
+    text, 
+    source_lang="English", 
+    target_lang="Korean"
+)
+```
+
+### 배치 처리
+
+```python
+import os
+
+translator = PDFTranslator()
+pdf_files = [f for f in os.listdir('.') if f.endswith('.pdf')]
+
+for pdf_file in pdf_files:
+    if pdf_file != 'translated_output.pdf':
+        output_file = f"translated_{pdf_file}"
+        translator.translate_pdf(pdf_file, output_file)
+```
+
+## 📝 로그 확인
+
+프로그램 실행 시 상세한 로그가 출력됩니다:
+
+```bash
+2024-01-01 12:00:00 - INFO - === PDF 번역 프로세스 시작 ===
+2024-01-01 12:00:01 - INFO - PDF 텍스트 추출 시작: input.pdf
+2024-01-01 12:00:02 - INFO - 페이지 1 처리 중...
+2024-01-01 12:00:03 - INFO - 번역 시작...
+2024-01-01 12:00:10 - INFO - 번역 완료
+2024-01-01 12:00:11 - INFO - PDF 생성 완료
+2024-01-01 12:00:11 - INFO - === PDF 번역 프로세스 완료 ===
+```
+
+## 🤝 기여하기
+
+버그 리포트나 기능 제안은 언제든 환영합니다!
+
+## 📄 라이선스
+
+이 프로젝트는 MIT 라이선스 하에 배포됩니다.
