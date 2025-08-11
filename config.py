@@ -20,6 +20,10 @@ class Config:
     DEFAULT_MAX_TOKENS = 4000 # 최대 토큰 수 - 매개변수 DEFAULT_MAX_TOKENS 설정
     DEFAULT_TIMEOUT = 300 # 타임아웃 - 매개변수 DEFAULT_TIMEOUT 설정
     DEFAULT_CHUNK_SIZE = 3000 # 청크 크기 - 매개변수 DEFAULT_CHUNK_SIZE 설정
+    DEFAULT_CHUNK_SLEEP_MS = 500 # 청크 간 휴지시간(ms)
+    DEFAULT_COOLDOWN_EVERY = 30  # N개 청크마다 쿨다운
+    DEFAULT_COOLDOWN_SECONDS = 30 # 쿨다운 시간(초)
+    DEFAULT_MAX_CHUNKS_PER_RUN = 0 # 0이면 제한 없음
     
     # PDF 설정
     DEFAULT_PAGE_SIZE = "A4" # 페이지 크기 - 매개변수 DEFAULT_PAGE_SIZE 설정
@@ -101,6 +105,46 @@ class Config:
             except ValueError:
                 pass
         return cls.DEFAULT_CHUNK_SIZE # 기본 청크 크기 반환 - 매개변수 cls 설정
+
+    @classmethod
+    def get_chunk_sleep_ms(cls) -> int:
+        sleep_ms_str = os.getenv("CHUNK_SLEEP_MS")
+        if sleep_ms_str:
+            try:
+                return int(sleep_ms_str)
+            except ValueError:
+                pass
+        return cls.DEFAULT_CHUNK_SLEEP_MS
+
+    @classmethod
+    def get_cooldown_every(cls) -> int:
+        every_str = os.getenv("COOLDOWN_EVERY")
+        if every_str:
+            try:
+                return int(every_str)
+            except ValueError:
+                pass
+        return cls.DEFAULT_COOLDOWN_EVERY
+
+    @classmethod
+    def get_cooldown_seconds(cls) -> int:
+        seconds_str = os.getenv("COOLDOWN_SECONDS")
+        if seconds_str:
+            try:
+                return int(seconds_str)
+            except ValueError:
+                pass
+        return cls.DEFAULT_COOLDOWN_SECONDS
+
+    @classmethod
+    def get_max_chunks_per_run(cls) -> int:
+        limit_str = os.getenv("MAX_CHUNKS_PER_RUN")
+        if limit_str:
+            try:
+                return int(limit_str)
+            except ValueError:
+                pass
+        return cls.DEFAULT_MAX_CHUNKS_PER_RUN
     
     @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
     def get_page_size(cls) -> str: # PDF 페이지 크기 반환 함수 - 매개변수 cls 설정
@@ -157,6 +201,9 @@ class Config:
         print(f"🔢 Max Tokens: {cls.get_max_tokens()}") # 최대 토큰 수 출력
         print(f"⏱️  Timeout: {cls.get_timeout()}초") # 타임아웃 출력
         print(f"📦 Chunk Size: {cls.get_chunk_size()} 문자") # 청크 크기 출력
+        print(f"⏳ Chunk Sleep: {cls.get_chunk_sleep_ms()} ms")
+        print(f"🧊 Cooldown Every: {cls.get_cooldown_every()} 청크마다 {cls.get_cooldown_seconds()}초 쿨다운")
+        print(f"🔁 Max Chunks/Run: {cls.get_max_chunks_per_run()} (0은 제한 없음)")
         print(f"📄 Page Size: {cls.get_page_size()}") # 페이지 크기 출력
         print(f"📝 Font Size: {cls.get_font_size()}") # 폰트 크기 출력
         print(f"📏 Leading: {cls.get_leading()}") # 줄 간격 출력
@@ -181,6 +228,10 @@ TRANSLATION_TEMPERATURE={cls.DEFAULT_TEMPERATURE}
 MAX_TOKENS={cls.DEFAULT_MAX_TOKENS}
 API_TIMEOUT={cls.DEFAULT_TIMEOUT}
 CHUNK_SIZE={cls.DEFAULT_CHUNK_SIZE}
+CHUNK_SLEEP_MS={cls.DEFAULT_CHUNK_SLEEP_MS}
+COOLDOWN_EVERY={cls.DEFAULT_COOLDOWN_EVERY}
+COOLDOWN_SECONDS={cls.DEFAULT_COOLDOWN_SECONDS}
+MAX_CHUNKS_PER_RUN={cls.DEFAULT_MAX_CHUNKS_PER_RUN}
 
 # PDF 설정
 PDF_PAGE_SIZE={cls.DEFAULT_PAGE_SIZE}
