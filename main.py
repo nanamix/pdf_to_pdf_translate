@@ -8,6 +8,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # 스타�
 from reportlab.pdfbase import pdfmetrics  # 폰트 (한글 폰트 사용)
 from reportlab.pdfbase.ttfonts import TTFont  # 폰트 (한글 폰트 사용)
 import os  # 파일 시스템 작업 - 매개변수 os 설정
+import time  # 휴지 및 쿨다운을 위한 시간 모듈
 from typing import Optional  # 타입 힌트 - 매개변수 Optional 설정
 from config import Config, load_env_file  # 설정 관리 - 매개변수 Config 설정 - 매개변수 load_env_file 설정
 
@@ -220,11 +221,18 @@ class PDFTranslator:
                 except Exception as cache_err:
                     logger.warning(f"캐시 초기화 경고: {str(cache_err)}")
             
+            processed_in_this_run = 0
+            max_per_run = Config.get_max_chunks_per_run()
             for i, chunk in enumerate(chunks, 1):
                 # 캐시에 이미 존재하는 청크는 건너뜀
                 if resume_cache_dir and i in cached_indices:
                     logger.info(f"청크 {i}는 캐시에 존재하여 건너뜁니다.")
                     continue
+
+                # 1회 실행 처리 제한 (0이면 제한 없음)
+                if max_per_run and processed_in_this_run >= max_per_run:
+                    logger.info(f"이번 실행에서 최대 처리 청크 수({max_per_run})에 도달하여 중단합니다.")
+                    break
 
                 logger.info(f"청크 {i}/{len(chunks)} 번역 중... (길이: {len(chunk)} 문자)")
                 
@@ -257,6 +265,19 @@ class PDFTranslator:
                         except Exception as write_err:
                             logger.warning(f"청크 {i} 캐시 저장 경고: {str(write_err)}")
                     logger.info(f"청크 {i} 번역 완료")
+                    processed_in_this_run += 1
+
+                    # 청크 간 휴지
+                    sleep_ms = Config.get_chunk_sleep_ms()
+                    if sleep_ms > 0:
+                        time.sleep(sleep_ms / 1000.0)
+
+                    # 주기적 쿨다운
+                    every = Config.get_cooldown_every()
+                    cool_s = Config.get_cooldown_seconds()
+                    if every > 0 and cool_s > 0 and (i % every == 0):
+                        logger.info(f"쿨다운 시작: {cool_s}초 대기 (청크 {i} 처리 후)")
+                        time.sleep(cool_s)
                 else:
                     logger.error(f"청크 {i} API 호출 실패: {response.status_code} - {response.text}")
                     raise Exception(f"번역 API 호출 실패: {response.status_code}")
