@@ -1,6 +1,13 @@
-# PDF 번역 도구 (LM Studio 연동)
+# DevOps/IT PDF 번역 도구 (LM Studio 연동)
 
-LM Studio를 이용하여 영어 PDF를 한국어로 번역하고 새로운 PDF로 저장하는 도구입니다.
+LM Studio를 이용하여 **DevOps 및 IT 관련 영어 PDF**를 **초보자 친화적인 한국어**로 번역하고 새로운 PDF로 저장하는 도구입니다.
+
+## 🎯 특화 기능
+
+- **DevOps/IT 전문 용어 사전**: 100+ 개의 전문 용어에 대한 정확한 한국어 번역
+- **초보자 친화적 번역**: 복잡한 IT 개념을 쉽게 이해할 수 있도록 설명 포함
+- **전문 용어 병기**: 한글 번역과 함께 원어를 괄호 안에 표시
+- **코드 블록 인식**: 명령어와 코드 예제를 별도 스타일로 처리
 
 ## 🚀 주요 기능
 
@@ -38,9 +45,18 @@ python main.py
 ```
 
 - `input.pdf` 파일을 현재 디렉토리에 배치
-- 번역된 결과는 `translated_output.pdf`로 저장
+- 번역된 결과는 `devops_translated_output.pdf`로 저장
+- **DevOps/IT 특화 번역**으로 전문 용어에 대한 설명이 포함됩니다
 
-### 2. 커스텀 사용법
+### 2. 용어 사전 확인
+
+```bash
+python devops_glossary.py
+```
+
+- DevOps/IT 전문 용어 사전과 번역 가이드라인을 확인할 수 있습니다
+
+### 3. 커스텀 사용법
 
 ```python
 from main import PDFTranslator
@@ -48,7 +64,7 @@ from main import PDFTranslator
 # 번역기 초기화
 translator = PDFTranslator()
 
-# PDF 번역 실행
+# DevOps/IT 특화 PDF 번역 실행
 translator.translate_pdf("input.pdf", "output.pdf")
 ```
 
@@ -61,19 +77,22 @@ translator.translate_pdf("input.pdf", "output.pdf")
 
 ### 번역 파라미터
 
-- `temperature`: 0.3 (번역 일관성 유지)
+- `temperature`: 0.2 (DevOps/IT 번역 일관성 유지)
 - `max_tokens`: 4000 (최대 토큰 수)
-- 번역 품질 향상을 위해 프롬프트 최적화
+- **DevOps 특화 프롬프트** 사용으로 전문 용어 정확성 향상
 
 ## 📁 파일 구조
 
 ```markdown
 pdf_to_pdf_translate/
-├── main.py              # 메인 번역 로직
-├── requirements.txt     # 의존성 패키지
-├── README.md           # 사용법 설명
-├── input.pdf           # 입력 PDF 파일 (사용자 제공)
-└── translated_output.pdf # 출력 PDF 파일 (자동 생성)
+├── main.py                    # DevOps/IT 특화 번역 로직
+├── devops_glossary.py         # DevOps/IT 전문 용어 사전
+├── test_connection.py         # LM Studio 연결 테스트
+├── batch_translate.py         # 배치 번역 도구
+├── requirements.txt           # 의존성 패키지
+├── README.md                 # 사용법 설명
+├── input.pdf                 # 입력 PDF 파일 (사용자 제공)
+└── devops_translated_output.pdf # 출력 PDF 파일 (자동 생성)
 ```
 
 ## 🔍 문제 해결

@@ -63,10 +63,55 @@ class PDFTranslator:
             logger.error(f"PDF 텍스트 추출 실패: {str(e)}")  # 텍스트 추출 실패 로깅
             raise  # 예외 발생 시 예외 발생
     
+    def get_devops_translation_prompt(self, text: str) -> str:
+        """
+        DevOps/IT 도메인에 특화된 번역 프롬프트 생성
+        
+        Args:
+            text: 번역할 텍스트
+            
+        Returns:
+            DevOps 특화 번역 프롬프트
+        """
+        return f"""당신은 DevOps와 IT 분야의 전문 번역가입니다. 다음 영어 텍스트를 한국어로 번역해주세요.
+
+번역 시 다음 가이드라인을 엄격히 따라주세요:
+
+1. **초보자 친화적 번역**:
+   - 복잡한 IT 개념을 쉽게 이해할 수 있도록 설명
+   - 전문 용어는 한글로 번역하되, 필요시 원어를 괄호 안에 병기
+   - 예: "Container (컨테이너)" 또는 "Docker (도커)"
+
+2. **DevOps/IT 전문 용어 처리**:
+   - 기술 용어는 한국 IT 업계에서 널리 사용되는 용어로 번역
+   - 새로운 개념은 간단한 설명을 추가
+   - 예: "CI/CD" → "CI/CD (지속적 통합/지속적 배포)"
+   - 예: "Microservices" → "마이크로서비스 (작은 독립적인 서비스들)"
+
+3. **문맥 유지**:
+   - 원문의 의미를 정확히 전달
+   - 문단 구조와 논리적 흐름 유지
+   - 기술적 설명의 정확성 보장
+
+4. **가독성 향상**:
+   - 자연스러운 한국어 표현 사용
+   - 긴 문장은 적절히 분리
+   - 불필요한 영어 단어 남용 지양
+
+5. **특별 주의사항**:
+   - 코드 예제나 명령어는 그대로 유지
+   - 파일명, 경로명, URL 등은 원문 그대로 유지
+   - 버전 번호, 숫자, 수식 등은 변경하지 않음
+
+원문:
+{text}
+
+번역:"""
+
     # 텍스트 번역: LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정 (LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정)
     def translate_text(self, text: str, source_lang: str = "English", target_lang: str = "Korean") -> str:
         """
-        LM Studio를 사용하여 텍스트 번역
+        LM Studio를 사용하여 텍스트 번역 (DevOps/IT 특화)
         
         Args:
             text: 번역할 텍스트
@@ -77,109 +122,127 @@ class PDFTranslator:
             번역된 텍스트
         """
         try:
-            logger.info("번역 시작...")  # 번역 시작 로깅
+            logger.info("DevOps/IT 특화 번역 시작...")
             
-            # 번역 프롬프트 구성
-            prompt = f"""다음 {source_lang} 텍스트를 {target_lang}로 번역해주세요. 
-번역 시 다음 사항을 지켜주세요:
-1. 원문의 의미를 정확히 전달
-2. 자연스러운 {target_lang} 표현 사용
-3. 문단 구조 유지
-4. 전문 용어가 있다면 적절한 {target_lang} 용어 사용
-
-원문:
-{text}
-
-번역:"""
+            # DevOps 특화 번역 프롬프트 사용
+            prompt = self.get_devops_translation_prompt(text)
 
             payload = {
                 "messages": [
                     {
-                        "role": "user",  # 역할 설정
-                        "content": prompt  # 프롬프트 설정
+                        "role": "user",
+                        "content": prompt
                     }
                 ],
-                "temperature": 0.3,  # 온도 설정
-                "max_tokens": 4000,  # 최대 토큰 수 설정
-                "stream": False  # 스트리밍 설정
+                "temperature": 0.2,  # 더 일관된 번역을 위해 낮춤
+                "max_tokens": 4000,
+                "stream": False
             }
             
-            logger.info("LM Studio API 호출 중...")  # LM Studio API 호출 중 로깅
-            response = requests.post(self.lm_studio_url, headers=self.headers, json=payload, timeout=300)  # LM Studio API 호출
+            logger.info("LM Studio API 호출 중...")
+            response = requests.post(self.lm_studio_url, headers=self.headers, json=payload, timeout=300)
             
             if response.status_code == 200:
-                result = response.json()  # 응답 데이터 처리
-                translated_text = result['choices'][0]['message']['content']  # 번역된 텍스트 추출
-                logger.info("번역 완료")  # 번역 완료 로깅
+                result = response.json()
+                translated_text = result['choices'][0]['message']['content']
+                logger.info("DevOps 특화 번역 완료")
                 return translated_text
             else:
-                logger.error(f"API 호출 실패: {response.status_code} - {response.text}")  # API 호출 실패 로깅
-                raise Exception(f"번역 API 호출 실패: {response.status_code}")  # 번역 API 호출 실패 로깅
+                logger.error(f"API 호출 실패: {response.status_code} - {response.text}")
+                raise Exception(f"번역 API 호출 실패: {response.status_code}")
                 
         except requests.exceptions.ConnectionError:
-            logger.error("LM Studio에 연결할 수 없습니다. LM Studio가 실행 중인지 확인해주세요.")  # LM Studio 연결 실패 로깅
-            raise  # 예외 발생 시 예외 발생
+            logger.error("LM Studio에 연결할 수 없습니다. LM Studio가 실행 중인지 확인해주세요.")
+            raise
         except Exception as e:
-            logger.error(f"번역 실패: {str(e)}")  # 번역 실패 로깅
+            logger.error(f"번역 실패: {str(e)}")
             raise
     
     # 텍스트를 PDF로 변환: reportlab 사용(PDF 생성 / 텍스트 추가)
     def create_pdf_from_text(self, text: str, output_path: str) -> None:
         """
-        번역된 텍스트를 PDF로 변환
+        번역된 텍스트를 PDF로 변환 (DevOps/IT 문서 스타일)
         
         Args:
             text: PDF로 변환할 텍스트
             output_path: 출력 PDF 파일 경로
         """
         try:
-            logger.info(f"PDF 생성 시작: {output_path}")  # PDF 생성 시작 로깅
+            logger.info(f"DevOps/IT 스타일 PDF 생성 시작: {output_path}")
             
             # PDF 문서 생성
-            doc = SimpleDocTemplate(output_path, pagesize=A4)  # PDF 문서 생성
-            story = []  # 스토리 초기화
+            doc = SimpleDocTemplate(output_path, pagesize=A4)
+            story = []
             
             # 스타일 설정
-            styles = getSampleStyleSheet()  # 스타일 설정
+            styles = getSampleStyleSheet()
             
-            # 한글 폰트 설정 (기본 폰트 사용)
-            normal_style = ParagraphStyle(
-                'Normal',  # 스타일 이름
-                parent=styles['Normal'],  # 스타일 부모
-                fontSize=12,  # 폰트 크기
-                leading=18,  # 줄 간격
-                spaceAfter=12  # 문단 간격
+            # DevOps/IT 문서에 적합한 스타일 설정
+            title_style = ParagraphStyle(
+                'DevOpsTitle',
+                parent=styles['Heading1'],
+                fontSize=16,
+                leading=20,
+                spaceAfter=20,
+                alignment=1  # 중앙 정렬
             )
             
-            # 텍스트를 문단으로 분할
-            paragraphs = text.split('\n\n')  # 텍스트를 문단으로 분할
+            normal_style = ParagraphStyle(
+                'DevOpsNormal',
+                parent=styles['Normal'],
+                fontSize=11,
+                leading=16,
+                spaceAfter=12,
+                firstLineIndent=20
+            )
             
-            for paragraph in paragraphs:  # 문단 처리
+            code_style = ParagraphStyle(
+                'DevOpsCode',
+                parent=styles['Normal'],
+                fontSize=10,
+                leading=14,
+                spaceAfter=8,
+                leftIndent=30,
+                fontName='Courier'
+            )
+            
+            # 제목 추가
+            title = Paragraph("DevOps/IT 문서 번역본", title_style)
+            story.append(title)
+            story.append(Spacer(1, 20))
+            
+            # 텍스트를 문단으로 분할
+            paragraphs = text.split('\n\n')
+            
+            for paragraph in paragraphs:
                 if paragraph.strip():
-                    # 문단 생성
-                    p = Paragraph(paragraph.strip(), normal_style)  # 문단 생성
-                    story.append(p)  # 스토리에 문단 추가
-                    story.append(Spacer(1, 6))  # 스페이서 추가
+                    # 코드 블록이나 명령어인지 확인
+                    if any(keyword in paragraph for keyword in ['$ ', '> ', '```', 'sudo', 'docker', 'kubectl', 'git']):
+                        p = Paragraph(paragraph.strip(), code_style)
+                    else:
+                        p = Paragraph(paragraph.strip(), normal_style)
+                    story.append(p)
+                    story.append(Spacer(1, 6))
             
             # PDF 빌드
-            doc.build(story)  # PDF 빌드
-            logger.info("PDF 생성 완료")  # PDF 생성 완료 로깅
+            doc.build(story)
+            logger.info("DevOps/IT 스타일 PDF 생성 완료")
             
         except Exception as e:
-            logger.error(f"PDF 생성 실패: {str(e)}")  # PDF 생성 실패 로깅
+            logger.error(f"PDF 생성 실패: {str(e)}")
             raise
     
     # PDF 번역 메인 프로세스: 텍스트 추출 -> 번역 -> PDF 생성
     def translate_pdf(self, input_pdf_path: str, output_pdf_path: str) -> None:
         """
-        PDF 번역 메인 프로세스
+        PDF 번역 메인 프로세스 (DevOps/IT 특화)
         
         Args:
             input_pdf_path: 입력 PDF 파일 경로
             output_pdf_path: 출력 PDF 파일 경로
         """
         try:
-            logger.info("=== PDF 번역 프로세스 시작 ===")
+            logger.info("=== DevOps/IT 특화 PDF 번역 프로세스 시작 ===")
             
             # 1. PDF에서 텍스트 추출
             extracted_text = self.extract_text_from_pdf(input_pdf_path)
@@ -187,19 +250,19 @@ class PDFTranslator:
             if not extracted_text.strip():
                 raise Exception("PDF에서 추출된 텍스트가 없습니다.")
             
-            # 2. 텍스트 번역
-            translated_text = self.translate_text(extracted_text)  # 텍스트 번역
+            # 2. DevOps 특화 텍스트 번역
+            translated_text = self.translate_text(extracted_text)
             
-            # 3. 번역된 텍스트를 PDF로 변환
-            self.create_pdf_from_text(translated_text, output_pdf_path)  # 번역된 텍스트를 PDF로 변환
+            # 3. 번역된 텍스트를 DevOps 스타일 PDF로 변환
+            self.create_pdf_from_text(translated_text, output_pdf_path)
             
-            logger.info("=== PDF 번역 프로세스 완료 ===")
-            logger.info(f"입력 파일: {input_pdf_path}")  # 입력 파일 로깅
-            logger.info(f"출력 파일: {output_pdf_path}")  # 출력 파일 로깅
+            logger.info("=== DevOps/IT 특화 PDF 번역 프로세스 완료 ===")
+            logger.info(f"입력 파일: {input_pdf_path}")
+            logger.info(f"출력 파일: {output_pdf_path}")
             
         except Exception as e:
-            logger.error(f"PDF 번역 프로세스 실패: {str(e)}")  # PDF 번역 프로세스 실패 로깅
-            raise  # 예외 발생 시 예외 발생
+            logger.error(f"PDF 번역 프로세스 실패: {str(e)}")
+            raise
 
 # 메인 함수: 파일 경로 설정 -> 입력 파일 존재 확인 -> PDF 번역 실행
 def main():
@@ -212,7 +275,7 @@ def main():
         
         # 파일 경로 설정
         input_file = "input.pdf"  # 입력 파일 경로
-        output_file = "translated_output.pdf"  # 출력 파일 경로
+        output_file = "devops_translated_output.pdf"  # 출력 파일 경로
         
         # 입력 파일 존재 확인
         if not os.path.exists(input_file):
@@ -222,12 +285,13 @@ def main():
         # PDF 번역 실행
         translator.translate_pdf(input_file, output_file)  # PDF 번역 실행
         
-        print(f"\n✅ 번역 완료!")  # 번역 완료 로깅
+        print(f"\n✅ DevOps/IT 특화 번역 완료!")  # 번역 완료 로깅
         print(f"📄 입력 파일: {input_file}")  # 입력 파일 로깅
         print(f"📄 출력 파일: {output_file}")  # 출력 파일 로깅
+        print(f"🎯 초보자 친화적 번역으로 전문 용어에 대한 설명이 포함되었습니다.")  # 번역 완료 로깅
         
     except Exception as e:
-        logger.error(f"프로그램 실행 실패: {str(e)}")
+        logger.error(f"프로그램 실행 실패: {str(e)}")  # 오류 발생 로깅
         print(f"\n❌ 오류 발생: {str(e)}")  # 오류 발생 로깅
         print("LM Studio가 실행 중인지 확인해주세요.")  # LM Studio 실행 확인 로깅
 
