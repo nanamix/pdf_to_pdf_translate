@@ -48,7 +48,16 @@ python main.py
 - 번역된 결과는 `devops_translated_output.pdf`로 저장
 - **DevOps/IT 특화 번역**으로 전문 용어에 대한 설명이 포함됩니다
 
-### 2. 용어 사전 확인
+### 2. 설정 확인 및 변경
+
+```bash
+python config.py
+```
+
+- 현재 설정을 확인하고 환경 변수 템플릿 파일을 생성합니다
+- `.env.template` 파일을 `.env`로 복사하고 값을 수정하여 설정을 변경할 수 있습니다
+
+### 3. 용어 사전 확인
 
 ```bash
 python devops_glossary.py
@@ -56,13 +65,16 @@ python devops_glossary.py
 
 - DevOps/IT 전문 용어 사전과 번역 가이드라인을 확인할 수 있습니다
 
-### 3. 커스텀 사용법
+### 4. 커스텀 사용법
 
 ```python
 from main import PDFTranslator
 
-# 번역기 초기화
+# 번역기 초기화 (기본 설정 사용)
 translator = PDFTranslator()
+
+# 커스텀 URL로 번역기 초기화
+translator = PDFTranslator("http://localhost:8080/v1/chat/completions")
 
 # DevOps/IT 특화 PDF 번역 실행
 translator.translate_pdf("input.pdf", "output.pdf")
@@ -73,7 +85,8 @@ translator.translate_pdf("input.pdf", "output.pdf")
 ### LM Studio API 설정
 
 - 기본 URL: `http://localhost:1234/v1/chat/completions`
-- 포트 변경 시 `PDFTranslator` 클래스 초기화 시 URL 수정
+- 환경 변수 `LM_STUDIO_URL`로 언제든지 변경 가능
+- `.env` 파일을 통해 설정 관리
 
 ### 번역 파라미터
 
@@ -86,11 +99,14 @@ translator.translate_pdf("input.pdf", "output.pdf")
 ```markdown
 pdf_to_pdf_translate/
 ├── main.py                    # DevOps/IT 특화 번역 로직
+├── config.py                  # 설정 관리 (환경 변수, API URL 등)
 ├── devops_glossary.py         # DevOps/IT 전문 용어 사전
 ├── test_connection.py         # LM Studio 연결 테스트
 ├── batch_translate.py         # 배치 번역 도구
 ├── requirements.txt           # 의존성 패키지
 ├── README.md                 # 사용법 설명
+├── .env.template             # 환경 변수 템플릿 파일
+├── .env                      # 환경 변수 설정 파일 (사용자 생성)
 ├── input.pdf                 # 입력 PDF 파일 (사용자 제공)
 └── devops_translated_output.pdf # 출력 PDF 파일 (자동 생성)
 ```

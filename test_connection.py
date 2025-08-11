@@ -12,13 +12,17 @@ LM Studio 연결 테스트 스크립트
 
 import requests     # 네트워크 요청 (LM Studio API 호출)
 import json         # 데이터 구조 변환 (JSON 형식 사용)
+from config import Config, load_env_file  # 설정 관리
 
 # LM Studio API 연결 테스트: 모델 연결 테스트
 def test_lm_studio_connection():
     """
     LM Studio API 연결을 테스트합니다.
     """
-    url = "http://localhost:1234/v1/chat/completions"
+    # 환경 변수 파일 로드
+    load_env_file()
+    
+    url = Config.get_lm_studio_url()
     headers = {"Content-Type": "application/json"}
     
     # 간단한 테스트 메시지
@@ -29,7 +33,7 @@ def test_lm_studio_connection():
                 "content": "안녕하세요! 간단한 테스트입니다. 'Hello, how are you?'를 한국어로 번역해주세요."
             }
         ],
-        "temperature": 0.3,
+        "temperature": Config.get_temperature(),
         "max_tokens": 100,
         "stream": False
     }

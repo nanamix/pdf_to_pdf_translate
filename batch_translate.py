@@ -14,7 +14,8 @@
 import os             # 파일 시스템 작업 (파일 경로 처리)
 import glob           # 파일 경로 처리 (파일 경로 처리)
 from main import PDFTranslator  # PDF 번역기 클래스 (PDF 번역기 클래스)
-import logging        # 로깅 (로깅 레벨, 형식 설정) 
+import logging        # 로깅 (로깅 레벨, 형식 설정)
+from config import load_env_file  # 설정 관리 
 
 # 로깅 설정: 로깅 레벨, 형식
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')

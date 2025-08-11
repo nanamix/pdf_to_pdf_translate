@@ -9,6 +9,7 @@ from reportlab.pdfbase import pdfmetrics  # 폰트 (한글 폰트 사용)
 from reportlab.pdfbase.ttfonts import TTFont  # 폰트 (한글 폰트 사용)
 import os  # 파일 시스템 작업
 from typing import Optional  # 타입 힌트
+from config import Config, load_env_file  # 설정 관리
 
 # 로깅 설정: 로깅 레벨, 형식
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -22,14 +23,22 @@ class PDFTranslator:
         lm_studio_url: LM Studio API 엔드포인트 URL
     """
     # 초기화 (LM Studio API 엔드포인트 URL 설정)
-    def __init__(self, lm_studio_url: str = "http://localhost:1234/v1/chat/completions"):
+    def __init__(self, lm_studio_url: str = None):
         """
         PDF 번역기 초기화
         
         Args:
-            lm_studio_url: LM Studio API 엔드포인트 URL
+            lm_studio_url: LM Studio API 엔드포인트 URL (None이면 설정에서 가져옴)
         """
-        self.lm_studio_url = lm_studio_url  # LM Studio API 엔드포인트 URL 설정
+        # 환경 변수 파일 로드
+        load_env_file()
+        
+        # LM Studio URL 설정
+        if lm_studio_url is None:
+            self.lm_studio_url = Config.get_lm_studio_url()
+        else:
+            self.lm_studio_url = lm_studio_url
+            
         self.headers = {
             "Content-Type": "application/json"  # 헤더 설정
         }
@@ -108,10 +117,59 @@ class PDFTranslator:
 
 번역:"""
 
+    def split_text_into_chunks(self, text: str, max_chunk_size: int = 3000) -> list:
+        """
+        긴 텍스트를 청크로 나누어 반환합니다.
+        
+        Args:
+            text: 나눌 텍스트
+            max_chunk_size: 최대 청크 크기 (문자 수)
+            
+        Returns:
+            텍스트 청크 리스트
+        """
+        if len(text) <= max_chunk_size:
+            return [text]
+        
+        chunks = []
+        current_chunk = ""
+        sentences = text.split('. ')
+        
+        for sentence in sentences:
+            # 문장이 너무 길면 단어 단위로 분할
+            if len(sentence) > max_chunk_size:
+                words = sentence.split(' ')
+                temp_chunk = ""
+                
+                for word in words:
+                    if len(temp_chunk + word) < max_chunk_size:
+                        temp_chunk += word + " "
+                    else:
+                        if temp_chunk:
+                            chunks.append(temp_chunk.strip())
+                        temp_chunk = word + " "
+                
+                if temp_chunk:
+                    current_chunk += temp_chunk
+            else:
+                # 현재 청크에 문장을 추가할 수 있는지 확인
+                if len(current_chunk + sentence) < max_chunk_size:
+                    current_chunk += sentence + ". "
+                else:
+                    if current_chunk:
+                        chunks.append(current_chunk.strip())
+                    current_chunk = sentence + ". "
+        
+        # 마지막 청크 추가
+        if current_chunk:
+            chunks.append(current_chunk.strip())
+        
+        return chunks
+
     # 텍스트 번역: LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정 (LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정)
     def translate_text(self, text: str, source_lang: str = "English", target_lang: str = "Korean") -> str:
         """
-        LM Studio를 사용하여 텍스트 번역 (DevOps/IT 특화)
+        LM Studio를 사용하여 텍스트 번역 (DevOps/IT 특화, 청크 단위 처리)
         
         Args:
             text: 번역할 텍스트
@@ -124,32 +182,45 @@ class PDFTranslator:
         try:
             logger.info("DevOps/IT 특화 번역 시작...")
             
-            # DevOps 특화 번역 프롬프트 사용
-            prompt = self.get_devops_translation_prompt(text)
+            # 텍스트를 청크로 분할
+            chunks = self.split_text_into_chunks(text, Config.get_chunk_size())
+            logger.info(f"텍스트를 {len(chunks)}개의 청크로 분할했습니다.")
+            
+            translated_chunks = []
+            
+            for i, chunk in enumerate(chunks, 1):
+                logger.info(f"청크 {i}/{len(chunks)} 번역 중... (길이: {len(chunk)} 문자)")
+                
+                # DevOps 특화 번역 프롬프트 사용
+                prompt = self.get_devops_translation_prompt(chunk)
 
-            payload = {
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                "temperature": 0.2,  # 더 일관된 번역을 위해 낮춤
-                "max_tokens": 4000,
-                "stream": False
-            }
+                payload = {
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": prompt
+                        }
+                    ],
+                    "temperature": Config.get_temperature(),  # 설정에서 가져옴
+                    "max_tokens": Config.get_max_tokens(),    # 설정에서 가져옴
+                    "stream": False
+                }
+                
+                response = requests.post(self.lm_studio_url, headers=self.headers, json=payload, timeout=Config.get_timeout())
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    translated_chunk = result['choices'][0]['message']['content']
+                    translated_chunks.append(translated_chunk)
+                    logger.info(f"청크 {i} 번역 완료")
+                else:
+                    logger.error(f"청크 {i} API 호출 실패: {response.status_code} - {response.text}")
+                    raise Exception(f"번역 API 호출 실패: {response.status_code}")
             
-            logger.info("LM Studio API 호출 중...")
-            response = requests.post(self.lm_studio_url, headers=self.headers, json=payload, timeout=300)
-            
-            if response.status_code == 200:
-                result = response.json()
-                translated_text = result['choices'][0]['message']['content']
-                logger.info("DevOps 특화 번역 완료")
-                return translated_text
-            else:
-                logger.error(f"API 호출 실패: {response.status_code} - {response.text}")
-                raise Exception(f"번역 API 호출 실패: {response.status_code}")
+            # 번역된 청크들을 합치기
+            translated_text = "\n\n".join(translated_chunks)
+            logger.info("DevOps 특화 번역 완료")
+            return translated_text
                 
         except requests.exceptions.ConnectionError:
             logger.error("LM Studio에 연결할 수 없습니다. LM Studio가 실행 중인지 확인해주세요.")
@@ -171,7 +242,7 @@ class PDFTranslator:
             logger.info(f"DevOps/IT 스타일 PDF 생성 시작: {output_path}")
             
             # PDF 문서 생성
-            doc = SimpleDocTemplate(output_path, pagesize=A4)
+            doc = SimpleDocTemplate(output_path, pagesize=Config.get_page_size())
             story = []
             
             # 스타일 설정
@@ -190,8 +261,8 @@ class PDFTranslator:
             normal_style = ParagraphStyle(
                 'DevOpsNormal',
                 parent=styles['Normal'],
-                fontSize=11,
-                leading=16,
+                fontSize=Config.get_font_size(),
+                leading=Config.get_leading(),
                 spaceAfter=12,
                 firstLineIndent=20
             )
