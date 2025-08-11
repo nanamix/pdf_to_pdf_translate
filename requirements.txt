@@ -1,4 +1,5 @@
-pdfplumber==0.10.3
-requests==2.32.4
-reportlab==4.0.7
-typing-extensions==4.8.0
+# 파이썬 패키지 목록 
+pdfplumber==0.10.3 # PDF 파일 읽기 - 매개변수 pdfplumber 설정
+requests==2.32.4 # 네트워크 요청 - 매개변수 requests 설정
+reportlab==4.0.7 # PDF 생성 - 매개변수 reportlab 설정
+typing-extensions==4.8.0 # 타입 힌트 - 매개변수 typing-extensions 설정

@@ -7,14 +7,15 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer  # PDF 생�
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # 스타일 (한글 폰트 사용)
 from reportlab.pdfbase import pdfmetrics  # 폰트 (한글 폰트 사용)
 from reportlab.pdfbase.ttfonts import TTFont  # 폰트 (한글 폰트 사용)
-import os  # 파일 시스템 작업
-from typing import Optional  # 타입 힌트
-from config import Config, load_env_file  # 설정 관리
+import os  # 파일 시스템 작업 - 매개변수 os 설정
+from typing import Optional  # 타입 힌트 - 매개변수 Optional 설정
+from config import Config, load_env_file  # 설정 관리 - 매개변수 Config 설정 - 매개변수 load_env_file 설정
 
 # 로깅 설정: 로깅 레벨, 형식
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)    # 로깅 인스턴스
+logger = logging.getLogger(__name__)    # 로깅 인스턴스 (logger 인스턴스 생성)
 
+# PDF 번역기 클래스 (PDF 번역기 클래스 / LM Studio API 엔드포인트 URL 설정)
 class PDFTranslator:
     """
     PDF 번역기 클래스
@@ -22,7 +23,7 @@ class PDFTranslator:
     Attributes:
         lm_studio_url: LM Studio API 엔드포인트 URL
     """
-    # 초기화 (LM Studio API 엔드포인트 URL 설정)
+    # 초기화 (LM Studio API 엔드포인트 URL 설정) - 매개변수 lm_studio_url 설정
     def __init__(self, lm_studio_url: str = None):
         """
         PDF 번역기 초기화
@@ -35,15 +36,18 @@ class PDFTranslator:
         
         # LM Studio URL 설정
         if lm_studio_url is None:
+            # 환경 변수 파일 로드 - 매개변수 lm_studio_url 설정
             self.lm_studio_url = Config.get_lm_studio_url()
         else:
+            # 매개변수 lm_studio_url 설정
             self.lm_studio_url = lm_studio_url
             
+        # 헤더 설정
         self.headers = {
             "Content-Type": "application/json"  # 헤더 설정
         }
         
-    # PDF 텍스트 추출: pdfplumber 사용(pdf 파일 읽기 / 텍스트 추출)
+    # PDF 텍스트 추출: pdfplumber 사용(pdf 파일 읽기 / 텍스트 추출) - 매개변수 pdf_path 설정
     def extract_text_from_pdf(self, pdf_path: str) -> str:
         """
         PDF에서 텍스트 추출
@@ -55,23 +59,26 @@ class PDFTranslator:
             추출된 텍스트
         """
         try:
+            # 로깅 정보 출력 = "PDF 텍스트 추출 시작: {pdf_path}"
             logger.info(f"PDF 텍스트 추출 시작: {pdf_path}")
+            # 텍스트 초기화
             text = ""  # 텍스트 초기화
-            
+            # PDF 파일 열기 - 매개변수 pdf 설정
             with pdfplumber.open(pdf_path) as pdf:  # PDF 파일 열기
                 for page_num, page in enumerate(pdf.pages, 1):  # 페이지 번호 처리
                     logger.info(f"페이지 {page_num} 처리 중...")  # 페이지 번호 처리 로깅
                     page_text = page.extract_text()  # 페이지 텍스트 추출
                     if page_text:
                         text += page_text + "\n\n"  # 텍스트 추가
-            
+            # 로깅 정보 출력 = "텍스트 추출 완료. 총 {len(text)} 문자"
             logger.info(f"텍스트 추출 완료. 총 {len(text)} 문자")  # 텍스트 추출 완료 로깅
             return text.strip()  # 텍스트 반환
-            
+        # 예외 처리 - 매개변수 e 설정
         except Exception as e:
-            logger.error(f"PDF 텍스트 추출 실패: {str(e)}")  # 텍스트 추출 실패 로깅
+            logger.error(f"PDF 텍스트 추출 실패: {str(e)}")  # 로깅 정보 출력 = "PDF 텍스트 추출 실패: {str(e)}"
             raise  # 예외 발생 시 예외 발생
     
+    # DevOps/IT 도메인에 특화된 번역 프롬프트 생성: 매개변수 text 설정 - 매개변수 text 설정
     def get_devops_translation_prompt(self, text: str) -> str:
         """
         DevOps/IT 도메인에 특화된 번역 프롬프트 생성
@@ -117,6 +124,7 @@ class PDFTranslator:
 
 번역:"""
 
+    # 긴 텍스트를 청크로 나누어 반환: 매개변수 text 설정 - 매개변수 max_chunk_size 설정
     def split_text_into_chunks(self, text: str, max_chunk_size: int = 3000) -> list:
         """
         긴 텍스트를 청크로 나누어 반환합니다.
@@ -229,7 +237,7 @@ class PDFTranslator:
             logger.error(f"번역 실패: {str(e)}")
             raise
     
-    # 텍스트를 PDF로 변환: reportlab 사용(PDF 생성 / 텍스트 추가)
+    # 텍스트를 PDF로 변환: reportlab 사용(PDF 생성 / 텍스트 추가) - 매개변수 text 설정 - 매개변수 output_path 설정
     def create_pdf_from_text(self, text: str, output_path: str) -> None:
         """
         번역된 텍스트를 PDF로 변환 (DevOps/IT 문서 스타일)
@@ -239,16 +247,18 @@ class PDFTranslator:
             output_path: 출력 PDF 파일 경로
         """
         try:
+            # 로깅 정보 출력 = "DevOps/IT 스타일 PDF 생성 시작: {output_path}"
             logger.info(f"DevOps/IT 스타일 PDF 생성 시작: {output_path}")
             
-            # PDF 문서 생성
+            # PDF 문서 생성 = SimpleDocTemplate(output_path, pagesize=Config.get_page_size())
             doc = SimpleDocTemplate(output_path, pagesize=Config.get_page_size())
+            # 스토리 초기화 = []
             story = []
             
             # 스타일 설정
             styles = getSampleStyleSheet()
             
-            # DevOps/IT 문서에 적합한 스타일 설정
+            # DevOps/IT 문서에 적합한 스타일 설정 - 매개변수 title_style 설정
             title_style = ParagraphStyle(
                 'DevOpsTitle',
                 parent=styles['Heading1'],
@@ -257,7 +267,7 @@ class PDFTranslator:
                 spaceAfter=20,
                 alignment=1  # 중앙 정렬
             )
-            
+            # 정상 스타일 설정 - 매개변수 normal_style 설정
             normal_style = ParagraphStyle(
                 'DevOpsNormal',
                 parent=styles['Normal'],
@@ -267,6 +277,7 @@ class PDFTranslator:
                 firstLineIndent=20
             )
             
+            # 코드 스타일 설정 - 매개변수 code_style 설정
             code_style = ParagraphStyle(
                 'DevOpsCode',
                 parent=styles['Normal'],
@@ -277,33 +288,35 @@ class PDFTranslator:
                 fontName='Courier'
             )
             
-            # 제목 추가
+            # 제목 추가 - 매개변수 title 설정
             title = Paragraph("DevOps/IT 문서 번역본", title_style)
-            story.append(title)
-            story.append(Spacer(1, 20))
+            story.append(title) # 스토리에 제목 추가
+            story.append(Spacer(1, 20)) # 스토리에 스페이서 추가
             
-            # 텍스트를 문단으로 분할
+            # 텍스트를 문단으로 분할 - 매개변수 paragraphs 설정
             paragraphs = text.split('\n\n')
-            
+            # 텍스트를 문단으로 분할 - 매개변수 paragraph 설정
             for paragraph in paragraphs:
                 if paragraph.strip():
-                    # 코드 블록이나 명령어인지 확인
+                    # 코드 블록이나 명령어인지 확인 - 매개변수 keyword 설정
                     if any(keyword in paragraph for keyword in ['$ ', '> ', '```', 'sudo', 'docker', 'kubectl', 'git']):
                         p = Paragraph(paragraph.strip(), code_style)
                     else:
                         p = Paragraph(paragraph.strip(), normal_style)
-                    story.append(p)
-                    story.append(Spacer(1, 6))
+                    story.append(p) # 스토리에 문단 추가
+                    story.append(Spacer(1, 6)) # 스토리에 스페이서 추가
             
-            # PDF 빌드
-            doc.build(story)
+            # PDF 빌드 - 매개변수 doc 설정
+            doc.build(story) # 문서 빌드
+            # 로깅 정보 출력 = "DevOps/IT 스타일 PDF 생성 완료"
             logger.info("DevOps/IT 스타일 PDF 생성 완료")
-            
+
+        # 예외 처리 - 매개변수 e 설정
         except Exception as e:
-            logger.error(f"PDF 생성 실패: {str(e)}")
-            raise
+            logger.error(f"PDF 생성 실패: {str(e)}") # 로깅 정보 출력 = "PDF 생성 실패: {str(e)}"
+            raise # 예외 발생 시 예외 발생
     
-    # PDF 번역 메인 프로세스: 텍스트 추출 -> 번역 -> PDF 생성
+    # PDF 번역 메인 프로세스: 텍스트 추출 -> 번역 -> PDF 생성 - 매개변수 input_pdf_path 설정 - 매개변수 output_pdf_path 설정
     def translate_pdf(self, input_pdf_path: str, output_pdf_path: str) -> None:
         """
         PDF 번역 메인 프로세스 (DevOps/IT 특화)
@@ -313,11 +326,12 @@ class PDFTranslator:
             output_pdf_path: 출력 PDF 파일 경로
         """
         try:
+            # 로깅 정보 출력 = "=== DevOps/IT 특화 PDF 번역 프로세스 시작 ==="
             logger.info("=== DevOps/IT 특화 PDF 번역 프로세스 시작 ===")
             
-            # 1. PDF에서 텍스트 추출
+            # 1. PDF에서 텍스트 추출 - 매개변수 input_pdf_path 설정
             extracted_text = self.extract_text_from_pdf(input_pdf_path)
-            
+            # 로깅 정보 출력 = "PDF에서 추출된 텍스트가 없습니다."
             if not extracted_text.strip():
                 raise Exception("PDF에서 추출된 텍스트가 없습니다.")
             
@@ -327,33 +341,36 @@ class PDFTranslator:
             # 3. 번역된 텍스트를 DevOps 스타일 PDF로 변환
             self.create_pdf_from_text(translated_text, output_pdf_path)
             
+            # 로깅 정보 출력 = "=== DevOps/IT 특화 PDF 번역 프로세스 완료 ==="
             logger.info("=== DevOps/IT 특화 PDF 번역 프로세스 완료 ===")
+            # 로깅 정보 출력 = "입력 파일: {input_pdf_path}"
             logger.info(f"입력 파일: {input_pdf_path}")
+            # 로깅 정보 출력 = "출력 파일: {output_pdf_path}"
             logger.info(f"출력 파일: {output_pdf_path}")
             
         except Exception as e:
-            logger.error(f"PDF 번역 프로세스 실패: {str(e)}")
-            raise
+            logger.error(f"PDF 번역 프로세스 실패: {str(e)}") # 로깅 정보 출력 = "PDF 번역 프로세스 실패: {str(e)}"
+            raise # 예외 발생 시 예외 발생
 
-# 메인 함수: 파일 경로 설정 -> 입력 파일 존재 확인 -> PDF 번역 실행
+# 메인 함수: 파일 경로 설정 -> 입력 파일 존재 확인 -> PDF 번역 실행 - 매개변수 input_file 설정 - 매개변수 output_file 설정
 def main():
     """
     메인 실행 함수
     """
     try:
-        # 번역기 초기화
+        # 번역기 초기화 - 매개변수 translator 설정
         translator = PDFTranslator()  # 번역기 초기화
         
-        # 파일 경로 설정
+        # 파일 경로 설정 - 매개변수 input_file 설정 - 매개변수 output_file 설정
         input_file = "input.pdf"  # 입력 파일 경로
         output_file = "devops_translated_output.pdf"  # 출력 파일 경로
         
-        # 입력 파일 존재 확인
+        # 입력 파일 존재 확인 - 매개변수 input_file 설정
         if not os.path.exists(input_file):
             logger.error(f"입력 파일을 찾을 수 없습니다: {input_file}")
             return
         
-        # PDF 번역 실행
+        # PDF 번역 실행 - 매개변수 input_file 설정 - 매개변수 output_file 설정
         translator.translate_pdf(input_file, output_file)  # PDF 번역 실행
         
         print(f"\n✅ DevOps/IT 특화 번역 완료!")  # 번역 완료 로깅
@@ -361,11 +378,12 @@ def main():
         print(f"📄 출력 파일: {output_file}")  # 출력 파일 로깅
         print(f"🎯 초보자 친화적 번역으로 전문 용어에 대한 설명이 포함되었습니다.")  # 번역 완료 로깅
         
+    # 예외 처리 - 매개변수 e 설정
     except Exception as e:
         logger.error(f"프로그램 실행 실패: {str(e)}")  # 오류 발생 로깅
         print(f"\n❌ 오류 발생: {str(e)}")  # 오류 발생 로깅
         print("LM Studio가 실행 중인지 확인해주세요.")  # LM Studio 실행 확인 로깅
 
-# 메인 실행: 프로그램 시작
+# 메인 실행: 프로그램 시작 - 매개변수 __name__ 설정
 if __name__ == "__main__":
     main()  # 메인 실행

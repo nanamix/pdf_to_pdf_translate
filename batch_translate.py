@@ -14,8 +14,8 @@
 import os             # 파일 시스템 작업 (파일 경로 처리)
 import glob           # 파일 경로 처리 (파일 경로 처리)
 from main import PDFTranslator  # PDF 번역기 클래스 (PDF 번역기 클래스)
-import logging        # 로깅 (로깅 레벨, 형식 설정)
-from config import load_env_file  # 설정 관리 
+import logging        # 로깅 (로깅 레벨, 형식 설정) - 매개변수 logging 설정
+from config import load_env_file  # 설정 관리 - 매개변수 load_env_file 설정
 
 # 로깅 설정: 로깅 레벨, 형식
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -42,7 +42,7 @@ def batch_translate_pdfs(input_dir: str = ".", output_dir: str = "translated",
         translator = PDFTranslator()  # PDF 번역기 초기화
         
         # 출력 디렉토리 생성
-        if not os.path.exists(output_dir):
+        if not os.path.exists(output_dir): # 출력 디렉토리 존재 확인
             os.makedirs(output_dir)  # 출력 디렉토리 생성
             logger.info(f"출력 디렉토리 생성: {output_dir}")  # 출력 디렉토리 생성 로깅
         
@@ -52,19 +52,19 @@ def batch_translate_pdfs(input_dir: str = ".", output_dir: str = "translated",
         
         # 제외 패턴에 맞는 파일 필터링
         filtered_files = []
-        for pdf_file in pdf_files:
+        for pdf_file in pdf_files: # 파일 경로 처리
             filename = os.path.basename(pdf_file)  # 파일 이름
             should_exclude = False  # 제외 패턴 확인
             
             for pattern in exclude_patterns:  # 제외 패턴 확인
-                if pattern.replace("*", "") in filename:
+                if pattern.replace("*", "") in filename: # 제외 패턴 확인
                     should_exclude = True  # 제외 패턴 확인
                     break  # 제외 패턴 확인
             
-            if not should_exclude:
+            if not should_exclude: # 제외 패턴 확인
                 filtered_files.append(pdf_file)  # 필터링된 파일 리스트에 추가
         
-        if not filtered_files:
+        if not filtered_files: # 필터링된 파일 리스트 확인
             logger.warning(f"번역할 PDF 파일을 찾을 수 없습니다: {search_pattern}")  # 번역할 PDF 파일 없음 로깅
             return  # 번역할 PDF 파일 없음 로깅
         
@@ -88,7 +88,7 @@ def batch_translate_pdfs(input_dir: str = ".", output_dir: str = "translated",
                 success_count += 1  # 성공 파일 수 증가
                 logger.info(f"✅ 번역 완료: {filename} → {os.path.basename(output_file)}")  # 번역 완료 로깅
                 
-            except Exception as e:
+            except Exception as e: # 예외 처리
                 logger.error(f"❌ 번역 실패: {filename} - {str(e)}")  # 번역 실패 로깅
                 failed_files.append((pdf_file, str(e)))  # 실패 파일 리스트에 추가
         
@@ -102,14 +102,14 @@ def batch_translate_pdfs(input_dir: str = ".", output_dir: str = "translated",
         print(f"✅ 성공: {success_count}")  # 배치 번역 결과 요약
         print(f"❌ 실패: {len(failed_files)}")  # 배치 번역 결과 요약
         
-        if failed_files:
+        if failed_files: # 실패 파일 리스트 확인
             print("\n❌ 실패한 파일들:")  # 배치 번역 결과 요약
             for file_path, error in failed_files:  # 실패 파일 리스트 출력
                 print(f"   - {os.path.basename(file_path)}: {error}")  # 실패 파일 리스트 출력
         
         print("=" * 60)  # 배치 번역 결과 요약
         
-    except Exception as e:
+    except Exception as e: # 예외 처리
         logger.error(f"배치 번역 프로세스 실패: {str(e)}")  # 배치 번역 프로세스 실패 로깅
         raise  # 예외 발생 시 예외 발생
 
@@ -136,9 +136,9 @@ def main():
     if confirm in ['y', 'yes', '예']:  # 계속 진행 여부 확인
         try:
             batch_translate_pdfs(input_dir, output_dir, file_pattern)  # 배치 번역 실행
-        except Exception as e:
+        except Exception as e: # 예외 처리
             print(f"\n❌ 오류 발생: {str(e)}")  # 오류 발생 로깅
-    else:
+    else: # 계속 진행 여부 확인
         print("❌ 작업이 취소되었습니다.")  # 작업 취소 로깅
 
 # 메인 실행: 프로그램 시작

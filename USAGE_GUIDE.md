@@ -9,7 +9,7 @@
    - macOS, Windows, Linux 지원
 
 2. **한국어 지원 모델 로드**
-   - 추천 모델: Llama-2, Mistral, CodeLlama 등
+   - 추천 모델: Llama-2, Mistral, CodeLlama, openai/gpt-oss-20b 등
    - 모델 크기: 7B 이상 권장 (번역 품질 향상)
 
 3. **API 서버 시작**
@@ -46,9 +46,10 @@ python main.py
    - 영어로 된 DevOps/IT 관련 PDF 파일
 
 2. **번역 실행**
-   ```bash
-   python main.py
-   ```
+
+```bash
+python main.py
+```
 
 3. **결과 확인**
    - `devops_translated_output.pdf` 파일 생성
@@ -118,7 +119,7 @@ translator = PDFTranslator("http://localhost:8080/v1/chat/completions")
 payload = {
     "temperature": 0.2,  # 번역 일관성 (0.1-0.3 권장)
     "max_tokens": 4000,  # 최대 토큰 수
-    "stream": False
+    "stream": False # 스트리밍 여부 - 매개변수 stream 설정
 }
 ```
 
@@ -126,13 +127,15 @@ payload = {
 
 ### 1. 모델 선택
 
-- **7B 모델**: 기본적인 번역 가능, 빠른 처리
-- **13B 모델**: 더 정확한 번역, 전문 용어 처리 우수
-- **코드 특화 모델**: 프로그래밍 관련 문서에 최적화
+- **7B 모델**: 기본적인 번역 가능, 빠른 처리 (메모리 사용량 적음)
+- **13B 모델**: 더 정확한 번역, 전문 용어 처리 우수 (메모리 사용량 증가)
+- **20B 모델**: 더 정확한 번역, 전문 용어 처리 우수 (메모리 사용량 증가)
+- **코드 특화 모델**: 프로그래밍 관련 문서에 최적화 (메모리 사용량 증가)
 
 ### 2. 프롬프트 최적화
 
 현재 프롬프트는 DevOps/IT 특화로 설계되어 있습니다:
+
 - 전문 용어 사전 활용
 - 초보자 친화적 설명 포함
 - 코드 블록 인식
@@ -147,11 +150,12 @@ payload = {
 
 ### LM Studio 연결 오류
 
-```
+```markdown
 ❌ LM Studio에 연결할 수 없습니다.
 ```
 
 **해결 방법**:
+
 1. LM Studio가 실행 중인지 확인
 2. API 서버가 시작되었는지 확인
 3. 포트 1234가 사용 가능한지 확인
@@ -159,11 +163,12 @@ payload = {
 
 ### PDF 텍스트 추출 실패
 
-```
+```markdown
 ❌ PDF에서 추출된 텍스트가 없습니다.
 ```
 
 **해결 방법**:
+
 1. PDF가 텍스트 기반인지 확인
 2. 이미지 PDF인 경우 OCR 도구 사용
 3. PDF 파일이 손상되지 않았는지 확인
@@ -171,23 +176,28 @@ payload = {
 ### 번역 품질 개선
 
 **번역이 부정확한 경우**:
+
 1. 더 큰 모델 사용 (7B → 13B)
 2. temperature 값을 0.1로 낮춤
 3. 프롬프트에 특정 도메인 정보 추가
 
 ## 📁 파일 구조
 
-```
+```markdown
 pdf_to_pdf_translate/
-├── main.py                    # 메인 번역 로직
-├── devops_glossary.py         # DevOps/IT 전문 용어 사전
-├── test_connection.py         # LM Studio 연결 테스트
-├── batch_translate.py         # 배치 번역 도구
-├── requirements.txt           # 의존성 패키지
-├── README.md                 # 기본 사용법
-├── USAGE_GUIDE.md           # 상세 사용 가이드 (이 파일)
-├── input.pdf                 # 입력 PDF 파일
-└── devops_translated_output.pdf # 출력 PDF 파일
+├── main.py                      # 메인 번역 로직
+├── devops_glossary.py           # DevOps/IT 전문 용어 사전
+├── test_connection.py           # LM Studio 연결 테스트
+├── batch_translate.py           # 배치 번역 도구
+├── requirements.txt             # 의존성 패키지
+├── README.md                    # 기본 사용법
+├── USAGE_GUIDE.md               # 상세 사용 가이드 (이 파일)
+├── input.pdf                    # 입력 PDF 파일
+├── devops_translated_output.pdf # 출력 PDF 파일
+├── .env                         # 환경 변수 파일
+├── .env.template                # 환경 변수 템플릿 파일
+├── .vscode                      # 코드 편집기 설정 파일
+├── .gitignore                   # 버전 관리 무시 파일
 ```
 
 ## 🎨 고급 기능
@@ -195,13 +205,13 @@ pdf_to_pdf_translate/
 ### 용어 사전 확장
 
 ```python
-from devops_glossary import DevOpsGlossary
+from devops_glossary import DevOpsGlossary # 용어 사전 관리 - 매개변수 DevOpsGlossary 설정
 
 # 새로운 용어 추가
-DevOpsGlossary.DEVOPS_TERMS["new_term"] = "새로운 용어 (설명)"
+DevOpsGlossary.DEVOPS_TERMS["new_term"] = "새로운 용어 (설명)" # 새로운 용어 추가 - 매개변수 new_term 설정
 
 # 용어 검색
-translation = DevOpsGlossary.get_term("docker")
+translation = DevOpsGlossary.get_term("docker") # 용어 검색 - 매개변수 docker 설정
 print(translation)  # "도커 (컨테이너 기술을 구현한 플랫폼)"
 ```
 
@@ -216,21 +226,22 @@ print(translation)  # "도커 (컨테이너 기술을 구현한 플랫폼)"
 
 ### 처리 속도 향상
 
-1. **모델 크기 조정**: 7B 모델이 13B보다 빠름
-2. **텍스트 청크 분할**: 긴 문서는 여러 부분으로 나누어 처리
-3. **병렬 처리**: 여러 파일을 동시에 처리
+1. **모델 크기 조정**: 7B 모델이 13B, 20B 모델보다 빠름 (메모리 사용량 적음)
+2. **텍스트 청크 분할**: 긴 문서는 여러 부분으로 나누어 처리 (메모리 사용량 적음)
+3. **병렬 처리**: 여러 파일을 동시에 처리 (메모리 사용량 증가)
 
 ### 메모리 사용량 최적화
 
-1. **텍스트 청크 크기 조정**: max_tokens 값 조정
-2. **불필요한 로그 제거**: 로깅 레벨 조정
-3. **임시 파일 정리**: 처리 후 임시 파일 삭제
+1. **텍스트 청크 크기 조정**: max_tokens 값 조정 (메모리 사용량 증가)
+2. **불필요한 로그 제거**: 로깅 레벨 조정 (메모리 사용량 적음)
+3. **임시 파일 정리**: 처리 후 임시 파일 삭제 (메모리 사용량 적음)
 
 ## 🤝 기여하기
 
 ### 버그 리포트
 
 문제가 발생하면 다음 정보를 포함하여 리포트해주세요:
+
 - 사용 중인 모델과 버전
 - 입력 PDF 파일 정보
 - 오류 메시지 전체
@@ -239,6 +250,7 @@ print(translation)  # "도커 (컨테이너 기술을 구현한 플랫폼)"
 ### 기능 제안
 
 새로운 기능이나 개선사항을 제안해주세요:
+
 - 추가 전문 용어
 - 번역 스타일 개선
 - 새로운 출력 형식

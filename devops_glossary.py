@@ -3,12 +3,12 @@
 DevOps/IT 전문 용어 사전 및 번역 가이드라인
 """
 
+# DevOps 및 IT 전문 용어 사전 클래스 - 매개변수 DevOpsGlossary 설정
 class DevOpsGlossary:
     """
     DevOps 및 IT 전문 용어 사전
     """
-    
-    # 주요 DevOps 용어 사전
+    # 주요 DevOps 용어 사전 - 매개변수 DEVOPS_TERMS 설정
     DEVOPS_TERMS = {
         # 컨테이너 및 가상화
         "container": "컨테이너 (애플리케이션과 그 실행 환경을 패키징한 기술)",
@@ -103,7 +103,7 @@ class DevOpsGlossary:
         "refactoring": "리팩토링 (코드의 구조를 개선하는 과정)"
     }
     
-    @classmethod
+    @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
     def get_translation_guide(cls) -> str:
         """
         DevOps/IT 번역 가이드라인을 반환합니다.
@@ -137,7 +137,7 @@ DevOps/IT 문서 번역 가이드라인:
    - 불필요한 영어 단어 남용 지양
 """
 
-    @classmethod
+    @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
     def get_term(cls, english_term: str) -> str:
         """
         영어 용어에 대한 한국어 번역을 반환합니다.
@@ -148,33 +148,33 @@ DevOps/IT 문서 번역 가이드라인:
         Returns:
             한국어 번역 (없으면 원어 반환)
         """
-        term_lower = english_term.lower()
+        term_lower = english_term.lower() # 영어 용어 소문자 변환 - 매개변수 english_term 설정
         
         # DevOps 용어에서 검색
         if term_lower in cls.DEVOPS_TERMS:
-            return cls.DEVOPS_TERMS[term_lower]
+            return cls.DEVOPS_TERMS[term_lower] # DevOps 용어 사전 반환 - 매개변수 term_lower 설정
         
         # IT 일반 용어에서 검색
         if term_lower in cls.IT_TERMS:
-            return cls.IT_TERMS[term_lower]
+            return cls.IT_TERMS[term_lower] # IT 용어 사전 반환 - 매개변수 term_lower 설정
         
         # 없으면 원어 반환
-        return english_term
+        return english_term # 원어 반환 - 매개변수 english_term 설정
 
-    @classmethod
-    def get_all_terms(cls) -> dict:
+    @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
+    def get_all_terms(cls) -> dict: # 모든 용어 사전 반환 함수 - 매개변수 cls 설정
         """
         모든 용어 사전을 반환합니다.
         
         Returns:
             전체 용어 사전
         """
-        all_terms = {}
-        all_terms.update(cls.DEVOPS_TERMS)
-        all_terms.update(cls.IT_TERMS)
+        all_terms = {} # 모든 용어 사전 초기화
+        all_terms.update(cls.DEVOPS_TERMS) # DevOps 용어 사전 추가
+        all_terms.update(cls.IT_TERMS) # IT 용어 사전 추가
         return all_terms
 
-def print_glossary():
+def print_glossary(): # 용어 사전 출력 함수 - 매개변수 print_glossary 설정
     """
     용어 사전을 출력합니다.
     """
@@ -182,16 +182,19 @@ def print_glossary():
     print("📚 DevOps/IT 전문 용어 사전")
     print("=" * 60)
     
+    # DevOpsGlossary 인스턴스 생성
     glossary = DevOpsGlossary()
+    # 모든 용어 사전 반환
     all_terms = glossary.get_all_terms()
-    
+    # 모든 용어 사전 출력
     for english, korean in all_terms.items():
         print(f"🔸 {english} → {korean}")
-    
+    # 번역 가이드라인 출력
     print("\n" + "=" * 60)
-    print("📖 번역 가이드라인")
-    print("=" * 60)
+    print("📖 번역 가이드라인") # 번역 가이드라인 출력
+    print("=" * 60) # 번역 가이드라인 출력
+    # 번역 가이드라인 출력
     print(glossary.get_translation_guide())
 
-if __name__ == "__main__":
-    print_glossary()
+if __name__ == "__main__": # 메인 함수 - 매개변수 __name__ 설정
+    print_glossary() # 용어 사전 출력
