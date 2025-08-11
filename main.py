@@ -251,7 +251,14 @@ class PDFTranslator:
             logger.info(f"DevOps/IT 스타일 PDF 생성 시작: {output_path}")
             
             # PDF 문서 생성 = SimpleDocTemplate(output_path, pagesize=Config.get_page_size())
-            doc = SimpleDocTemplate(output_path, pagesize=Config.get_page_size())
+            page_size = Config.get_page_size()
+            if page_size == "A4":
+                pagesize = A4
+            elif page_size == "letter":
+                pagesize = letter
+            else:
+                pagesize = A4  # 기본값
+            doc = SimpleDocTemplate(output_path, pagesize=pagesize)
             # 스토리 초기화 = []
             story = []
             
