@@ -175,14 +175,16 @@ class PDFTranslator:
         return chunks
 
     # 텍스트 번역: LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정 (LM Studio API 사용 + 프롬프트 구성 + 번역 옵션 설정)
-    def translate_text(self, text: str, source_lang: str = "English", target_lang: str = "Korean") -> str:
+    def translate_text(self, text: str, source_lang: str = "English", target_lang: str = "Korean", resume_cache_dir: Optional[str] = None) -> str:
         """
         LM Studio를 사용하여 텍스트 번역 (DevOps/IT 특화, 청크 단위 처리)
+        - 디스크 캐시를 활용해 중단 후 재개(resume) 가능
         
         Args:
             text: 번역할 텍스트
             source_lang: 원본 언어
             target_lang: 대상 언어
+            resume_cache_dir: 청크 캐시 디렉토리 경로 (예: .cache/book_name)
             
         Returns:
             번역된 텍스트
@@ -195,8 +197,35 @@ class PDFTranslator:
             logger.info(f"텍스트를 {len(chunks)}개의 청크로 분할했습니다.")
             
             translated_chunks = []
+
+            # 재개 모드: 캐시 디렉토리 준비 및 기존 번역 청크 로드
+            cached_indices = set()
+            if resume_cache_dir:
+                try:
+                    os.makedirs(resume_cache_dir, exist_ok=True)
+                    existing_files = sorted(
+                        [f for f in os.listdir(resume_cache_dir) if f.startswith("chunk_") and f.endswith(".txt")]
+                    )
+                    for fname in existing_files:
+                        try:
+                            idx = int(fname.replace("chunk_", "").replace(".txt", ""))
+                        except Exception:
+                            continue
+                        if 1 <= idx <= len(chunks):
+                            with open(os.path.join(resume_cache_dir, fname), "r", encoding="utf-8") as rf:
+                                translated_chunks.append(rf.read())
+                            cached_indices.add(idx)
+                    if cached_indices:
+                        logger.info(f"재개 모드: 기존 번역 청크 {len(cached_indices)}개 감지.")
+                except Exception as cache_err:
+                    logger.warning(f"캐시 초기화 경고: {str(cache_err)}")
             
             for i, chunk in enumerate(chunks, 1):
+                # 캐시에 이미 존재하는 청크는 건너뜀
+                if resume_cache_dir and i in cached_indices:
+                    logger.info(f"청크 {i}는 캐시에 존재하여 건너뜁니다.")
+                    continue
+
                 logger.info(f"청크 {i}/{len(chunks)} 번역 중... (길이: {len(chunk)} 문자)")
                 
                 # DevOps 특화 번역 프롬프트 사용
@@ -220,13 +249,35 @@ class PDFTranslator:
                     result = response.json()
                     translated_chunk = result['choices'][0]['message']['content']
                     translated_chunks.append(translated_chunk)
+                    # 캐시에 저장
+                    if resume_cache_dir:
+                        try:
+                            with open(os.path.join(resume_cache_dir, f"chunk_{i:04d}.txt"), "w", encoding="utf-8") as wf:
+                                wf.write(translated_chunk)
+                        except Exception as write_err:
+                            logger.warning(f"청크 {i} 캐시 저장 경고: {str(write_err)}")
                     logger.info(f"청크 {i} 번역 완료")
                 else:
                     logger.error(f"청크 {i} API 호출 실패: {response.status_code} - {response.text}")
                     raise Exception(f"번역 API 호출 실패: {response.status_code}")
             
-            # 번역된 청크들을 합치기
-            translated_text = "\n\n".join(translated_chunks)
+            # 번역된 청크들을 합치기 (캐시 존재 시 디스크 순서대로 결합 보장)
+            if resume_cache_dir:
+                pieces = []
+                for idx in range(1, len(chunks) + 1):
+                    fpath = os.path.join(resume_cache_dir, f"chunk_{idx:04d}.txt")
+                    if os.path.exists(fpath):
+                        with open(fpath, "r", encoding="utf-8") as rf:
+                            pieces.append(rf.read())
+                translated_text = "\n\n".join(pieces)
+                # 결합본 저장
+                try:
+                    with open(os.path.join(resume_cache_dir, "combined.txt"), "w", encoding="utf-8") as cf:
+                        cf.write(translated_text)
+                except Exception as combine_err:
+                    logger.warning(f"결합본 저장 경고: {str(combine_err)}")
+            else:
+                translated_text = "\n\n".join(translated_chunks)
             logger.info("DevOps 특화 번역 완료")
             return translated_text
                 
@@ -342,8 +393,25 @@ class PDFTranslator:
             if not extracted_text.strip():
                 raise Exception("PDF에서 추출된 텍스트가 없습니다.")
             
-            # 2. DevOps 특화 텍스트 번역
-            translated_text = self.translate_text(extracted_text)
+            # 캐시 디렉토리 경로 계산 (입력 파일명 기반)
+            base_name = os.path.splitext(os.path.basename(input_pdf_path))[0]
+            cache_dir = os.path.join(".cache", base_name)
+            combined_cache_path = os.path.join(cache_dir, "combined.txt")
+
+            # 2. DevOps 특화 텍스트 번역 (기존 캐시가 있으면 재번역 생략)
+            if os.path.exists(combined_cache_path):
+                logger.info("기존 번역 캐시 감지: 재번역 없이 PDF 생성으로 진행합니다.")
+                with open(combined_cache_path, "r", encoding="utf-8") as rf:
+                    translated_text = rf.read()
+            else:
+                translated_text = self.translate_text(extracted_text, resume_cache_dir=cache_dir)
+                # 안전하게 결합본 저장
+                try:
+                    os.makedirs(cache_dir, exist_ok=True)
+                    with open(combined_cache_path, "w", encoding="utf-8") as cf:
+                        cf.write(translated_text)
+                except Exception as persist_err:
+                    logger.warning(f"번역 결합본 저장 경고: {str(persist_err)}")
             
             # 3. 번역된 텍스트를 DevOps 스타일 PDF로 변환
             self.create_pdf_from_text(translated_text, output_pdf_path)
