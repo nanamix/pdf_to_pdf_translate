@@ -3,12 +3,18 @@ import requests     # 네트워크 요청 (LM Studio API 호출)
 import json         # 데이터 구조 변환 (JSON 형식 사용)
 import logging      # 로깅 (로깅 레벨, 형식 설정)
 from reportlab.lib.pagesizes import letter, A4  # 페이지 크기 (A4 사용)
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer  # PDF 생성 (한글 폰트 사용)
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Preformatted,
+    ListFlowable, ListItem, PageBreak,
+)  # PDF 생성 (한글 폰트 사용)
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # 스타일 (한글 폰트 사용)
 from reportlab.pdfbase import pdfmetrics  # 폰트 (한글 폰트 사용)
 from reportlab.pdfbase.ttfonts import TTFont  # 폰트 (한글 폰트 사용)
+from reportlab.lib.enums import TA_CENTER
+from reportlab.platypus import Preformatted
 import os  # 파일 시스템 작업 - 매개변수 os 설정
 import time  # 휴지 및 쿨다운을 위한 시간 모듈
+import glob  # 폰트 자동 탐색을 위한 glob 모듈
 from typing import Optional  # 타입 힌트 - 매개변수 Optional 설정
 from config import Config, load_env_file  # 설정 관리 - 매개변수 Config 설정 - 매개변수 load_env_file 설정
 
@@ -337,19 +343,89 @@ class PDFTranslator:
             # 스타일 설정
             styles = getSampleStyleSheet()
             
+            # 한글 폰트 등록: 사용자 지정 > 시스템 기본 > 내장 대체 순으로 시도
+            font_registered = False
+            font_name = "NanumGothic"
+            code_font_name = None
+            custom_font_path = Config.get_font_path()
+            try:
+                # 1) 환경변수로 직접 지정된 폰트 경로 우선
+                if custom_font_path and os.path.exists(custom_font_path):
+                    pdfmetrics.registerFont(TTFont(font_name, custom_font_path))
+                    font_registered = True
+                else:
+                    # 2) 자동 탐색: NotoSansKR, NanumGothic -Regular 등 변형 포함
+                    search_patterns = [
+                        "/Library/Fonts/NanumGothic*.ttf",
+                        os.path.expanduser("~/Library/Fonts/NanumGothic*.ttf"),
+                        os.path.expanduser("~/Library/Fonts/NotoSansKR-*.ttf"),
+                        "/Library/Fonts/NotoSansKR-*.ttf",
+                    ]
+                    candidate_files = []
+                    for pat in search_patterns:
+                        candidate_files.extend(glob.glob(pat))
+                    # 우선순위: NotoSansKR-Regular, NanumGothic-Regular, 그 외 발견 순서
+                    priority = ["NotoSansKR-Regular.ttf", "NanumGothic-Regular.ttf"]
+                    candidate_files = sorted(
+                        set(candidate_files),
+                        key=lambda p: (0 if os.path.basename(p) in priority else 1, os.path.basename(p))
+                    )
+                    for path in candidate_files:
+                        try:
+                            pdfmetrics.registerFont(TTFont(font_name, path))
+                            font_registered = True
+                            break
+                        except Exception:
+                            continue
+                # 코드용 폰트: 가능하면 고정폭 한글 폰트 우선, 없으면 본문 폰트
+                for cname, cpath in (
+                    ("NanumGothicCoding", "/Library/Fonts/NanumGothicCoding.ttf"),
+                    ("NanumGothicCoding", os.path.expanduser("~/Library/Fonts/NanumGothicCoding.ttf")),
+                ):
+                    if os.path.exists(cpath):
+                        pdfmetrics.registerFont(TTFont(cname, cpath))
+                        code_font_name = cname
+                        break
+                if code_font_name is None:
+                    # 한글 포함 코드 표시를 위해 기본 본문 폰트 우선 사용
+                    code_font_name = font_name if font_registered else 'Courier'
+            except Exception as fe:
+                logger.warning(f"폰트 등록 경고: {fe}")
+
+            if not font_registered:
+                logger.warning("한글 폰트를 등록하지 못했습니다. 기본 폰트로 시도합니다. CJK 글리프가 깨질 수 있습니다.")
+
             # DevOps/IT 문서에 적합한 스타일 설정 - 매개변수 title_style 설정
             title_style = ParagraphStyle(
                 'DevOpsTitle',
                 parent=styles['Heading1'],
+                fontName=font_name if font_registered else styles['Heading1'].fontName,
                 fontSize=16,
                 leading=20,
                 spaceAfter=20,
-                alignment=1  # 중앙 정렬
+                alignment=TA_CENTER  # 중앙 정렬
+            )
+            h2_style = ParagraphStyle(
+                'DevOpsH2',
+                parent=styles['Heading2'],
+                fontName=font_name if font_registered else styles['Heading2'].fontName,
+                fontSize=14,
+                leading=18,
+                spaceAfter=12,
+            )
+            h3_style = ParagraphStyle(
+                'DevOpsH3',
+                parent=styles['Heading3'],
+                fontName=font_name if font_registered else styles['Heading3'].fontName,
+                fontSize=13,
+                leading=16,
+                spaceAfter=8,
             )
             # 정상 스타일 설정 - 매개변수 normal_style 설정
             normal_style = ParagraphStyle(
                 'DevOpsNormal',
                 parent=styles['Normal'],
+                fontName=font_name if font_registered else styles['Normal'].fontName,
                 fontSize=Config.get_font_size(),
                 leading=Config.get_leading(),
                 spaceAfter=12,
@@ -360,11 +436,11 @@ class PDFTranslator:
             code_style = ParagraphStyle(
                 'DevOpsCode',
                 parent=styles['Normal'],
+                fontName=code_font_name,
                 fontSize=10,
                 leading=14,
                 spaceAfter=8,
-                leftIndent=30,
-                fontName='Courier'
+                leftIndent=30
             )
             
             # 제목 추가 - 매개변수 title 설정
@@ -372,18 +448,115 @@ class PDFTranslator:
             story.append(title) # 스토리에 제목 추가
             story.append(Spacer(1, 20)) # 스토리에 스페이서 추가
             
-            # 텍스트를 문단으로 분할 - 매개변수 paragraphs 설정
-            paragraphs = text.split('\n\n')
-            # 텍스트를 문단으로 분할 - 매개변수 paragraph 설정
-            for paragraph in paragraphs:
-                if paragraph.strip():
-                    # 코드 블록이나 명령어인지 확인 - 매개변수 keyword 설정
-                    if any(keyword in paragraph for keyword in ['$ ', '> ', '```', 'sudo', 'docker', 'kubectl', 'git']):
-                        p = Paragraph(paragraph.strip(), code_style)
-                    else:
-                        p = Paragraph(paragraph.strip(), normal_style)
-                    story.append(p) # 스토리에 문단 추가
-                    story.append(Spacer(1, 6)) # 스토리에 스페이서 추가
+            # Markdown 유사 문법 파싱: 헤더/목록/코드/일반 문단 처리
+            import re, html
+
+            def render_inline_md(s: str) -> str:
+                # 이스케이프 후 일부 마크업을 허용 태그로 치환
+                s = html.escape(s)
+                # 굵게 **text**
+                s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+                # 기울임 *text*
+                s = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"<i>\1</i>", s)
+                # 인라인 코드 `code`
+                s = re.sub(r"`([^`]+)`", rf"<font face='{code_font_name}'>\1</font>", s)
+                # 줄바꿈 유지
+                s = s.replace("\n", "<br/>")
+                return s
+
+            lines = text.splitlines()
+            i = 0
+            while i < len(lines):
+                line = lines[i]
+                if not line.strip():
+                    i += 1
+                    continue
+
+                # 코드 블록 ```
+                if line.strip().startswith("```"):
+                    i += 1
+                    code_lines = []
+                    while i < len(lines) and not lines[i].strip().startswith("```"):
+                        code_lines.append(lines[i])
+                        i += 1
+                    # 닫는 ``` 건너뜀
+                    if i < len(lines) and lines[i].strip().startswith("```"):
+                        i += 1
+                    code_text = "\n".join(code_lines)
+                    story.append(Preformatted(code_text, code_style))
+                    story.append(Spacer(1, 6))
+                    continue
+
+                # 헤더 ###, ##, #
+                m3 = re.match(r"^###\s+(.*)$", line)
+                m2 = re.match(r"^##\s+(.*)$", line)
+                m1 = re.match(r"^#\s+(.*)$", line)
+                if m3:
+                    story.append(Paragraph(render_inline_md(m3.group(1)), h3_style))
+                    story.append(Spacer(1, 4))
+                    i += 1
+                    continue
+                if m2:
+                    story.append(Paragraph(render_inline_md(m2.group(1)), h2_style))
+                    story.append(Spacer(1, 6))
+                    i += 1
+                    continue
+                if m1:
+                    story.append(Paragraph(render_inline_md(m1.group(1)), title_style))
+                    story.append(Spacer(1, 8))
+                    i += 1
+                    continue
+
+                # 인용문 >
+                if line.lstrip().startswith('>'):
+                    quote_lines = []
+                    while i < len(lines) and lines[i].lstrip().startswith('>'):
+                        quote_lines.append(lines[i].lstrip()[1:].lstrip())
+                        i += 1
+                    quote_text = "\n".join(quote_lines)
+                    quote_style = ParagraphStyle(
+                        'DevOpsQuote', parent=normal_style, leftIndent=24, textColor='#444444', spaceBefore=6, spaceAfter=6
+                    )
+                    story.append(Paragraph(render_inline_md(quote_text), quote_style))
+                    continue
+
+                # 목록 - 또는 *
+                if re.match(r"^\s*[-\*]\s+", line):
+                    items = []
+                    while i < len(lines) and re.match(r"^\s*[-\*]\s+", lines[i]):
+                        item_text = re.sub(r"^\s*[-\*]\s+", "", lines[i])
+                        items.append(ListItem(Paragraph(render_inline_md(item_text), normal_style)))
+                        i += 1
+                    story.append(ListFlowable(items, bulletType='bullet', leftIndent=24))
+                    story.append(Spacer(1, 4))
+                    continue
+
+                # 번호 목록 1. 2.
+                if re.match(r"^\s*\d+\.\s+", line):
+                    items = []
+                    while i < len(lines) and re.match(r"^\s*\d+\.\s+", lines[i]):
+                        item_text = re.sub(r"^\s*\d+\.\s+", "", lines[i])
+                        items.append(ListItem(Paragraph(render_inline_md(item_text), normal_style)))
+                        i += 1
+                    story.append(ListFlowable(items, bulletType='1', leftIndent=24))
+                    story.append(Spacer(1, 4))
+                    continue
+
+                # 일반 문단: 빈 줄까지 묶어서 하나의 문단으로
+                para_lines = [line]
+                i += 1
+                while i < len(lines) and lines[i].strip() and not any([
+                    lines[i].strip().startswith("```"),
+                    re.match(r"^\s*[-\*]\s+", lines[i]) is not None,
+                    re.match(r"^\s*\d+\.\s+", lines[i]) is not None,
+                    lines[i].lstrip().startswith('>'),
+                    re.match(r"^#{1,3}\s+", lines[i]) is not None,
+                ]):
+                    para_lines.append(lines[i])
+                    i += 1
+                para_text = "\n".join(para_lines)
+                story.append(Paragraph(render_inline_md(para_text), normal_style))
+                story.append(Spacer(1, 6))
             
             # PDF 빌드 - 매개변수 doc 설정
             doc.build(story) # 문서 빌드
@@ -419,12 +592,29 @@ class PDFTranslator:
             cache_dir = os.path.join(".cache", base_name)
             combined_cache_path = os.path.join(cache_dir, "combined.txt")
 
-            # 2. DevOps 특화 텍스트 번역 (기존 캐시가 있으면 재번역 생략)
-            if os.path.exists(combined_cache_path):
-                logger.info("기존 번역 캐시 감지: 재번역 없이 PDF 생성으로 진행합니다.")
+            # 2. DevOps 특화 텍스트 번역
+            #    - 캐시가 '완전할 때만' 재번역을 생략
+            expected_chunks = len(self.split_text_into_chunks(extracted_text, Config.get_chunk_size()))
+            existing_chunk_files = []
+            if os.path.exists(cache_dir):
+                try:
+                    existing_chunk_files = [
+                        f for f in os.listdir(cache_dir)
+                        if f.startswith("chunk_") and f.endswith(".txt")
+                    ]
+                except Exception:
+                    existing_chunk_files = []
+            is_cache_complete = len(existing_chunk_files) == expected_chunks and os.path.exists(combined_cache_path)
+
+            if is_cache_complete:
+                logger.info(f"완전한 번역 캐시 감지({len(existing_chunk_files)}/{expected_chunks}개): 재번역 없이 PDF 생성으로 진행합니다.")
                 with open(combined_cache_path, "r", encoding="utf-8") as rf:
                     translated_text = rf.read()
             else:
+                if os.path.exists(combined_cache_path):
+                    logger.info(f"번역 캐시 불완전({len(existing_chunk_files)}/{expected_chunks}개): 번역을 재개합니다.")
+                else:
+                    logger.info("번역 캐시 없음: 처음부터 번역을 시작합니다.")
                 translated_text = self.translate_text(extracted_text, resume_cache_dir=cache_dir)
                 # 안전하게 결합본 저장
                 try:

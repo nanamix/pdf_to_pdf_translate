@@ -29,6 +29,7 @@ class Config:
     DEFAULT_PAGE_SIZE = "A4" # 페이지 크기 - 매개변수 DEFAULT_PAGE_SIZE 설정
     DEFAULT_FONT_SIZE = 11 # 폰트 크기 - 매개변수 DEFAULT_FONT_SIZE 설정
     DEFAULT_LEADING = 16 # 줄 간격 - 매개변수 DEFAULT_LEADING 설정
+    DEFAULT_FONT_PATH = "" # 사용자 지정 폰트 경로(선택)
     
     @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
     def get_lm_studio_url(cls) -> str:
@@ -187,6 +188,13 @@ class Config:
             except ValueError:
                 pass
         return cls.DEFAULT_LEADING # 기본 줄 간격 반환 - 매개변수 cls 설정
+
+    @classmethod
+    def get_font_path(cls) -> str:
+        """
+        사용자 지정 TTF/OTF 폰트 경로를 반환합니다. (옵션)
+        """
+        return os.getenv("PDF_FONT_PATH", cls.DEFAULT_FONT_PATH)
     
     @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
     def print_current_config(cls): # 현재 설정 출력 함수 - 매개변수 cls 설정
@@ -207,6 +215,7 @@ class Config:
         print(f"📄 Page Size: {cls.get_page_size()}") # 페이지 크기 출력
         print(f"📝 Font Size: {cls.get_font_size()}") # 폰트 크기 출력
         print(f"📏 Leading: {cls.get_leading()}") # 줄 간격 출력
+        print(f"🔤 Font Path: {cls.get_font_path() or '(미지정)'}")
         print("=" * 50) # 설정 출력
     
     @classmethod # 클래스 메서드 설정 - 매개변수 cls 설정
@@ -237,6 +246,7 @@ MAX_CHUNKS_PER_RUN={cls.DEFAULT_MAX_CHUNKS_PER_RUN}
 PDF_PAGE_SIZE={cls.DEFAULT_PAGE_SIZE}
 PDF_FONT_SIZE={cls.DEFAULT_FONT_SIZE}
 PDF_LEADING={cls.DEFAULT_LEADING}
+PDF_FONT_PATH=
 """
         
         with open(filename, 'w', encoding='utf-8') as f: # 환경 변수 파일 열기
